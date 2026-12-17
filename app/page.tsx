@@ -1,36 +1,18 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { createClient } from '@/lib/auth/supabase-browser';
+import React from 'react';
+import { authClient } from '@/lib/auth/client';
 import NotebookPage from './notebook/page';
 import LandingPage from './landing/page';
 
 export default function Home() {
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
-
-  useEffect(() => {
-    const supabase = createClient();
-
-    // Initial session check
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setIsAuthenticated(!!user);
-    });
-
-    // Listen for auth state changes
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsAuthenticated(!!session?.user);
-    });
-
-    return () => {
-      subscription.unsubscribe();
-    };
-  }, []);
+  const { data: session, isPending } = authClient.useSession();
 
   // Show neutral dark background during initial auth state verification
-  if (isAuthenticated === null) {
+  if (isPending) {
     return <div className="min-h-screen bg-[#000000]" />;
   }
 
   // Render Notebook Canvas for logged-in users, Landing Page for guests
-  return isAuthenticated ? <NotebookPage /> : <LandingPage />;
+  return session?.user ? <NotebookPage /> : <LandingPage />;
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
 import { notebooks } from '@/lib/db/schema';
 import { createNotebookSchema } from '@/lib/validation/schemas';
-import { getSessionUser } from '@/lib/auth/supabase-server';
+import { getSessionUser } from '@/lib/auth/server';
 import { eq } from 'drizzle-orm';
 
 export async function GET() {

@@ -1,9 +1,9 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import { Search, Sun, Moon, PanelLeftClose, PanelLeftOpen, Zap, LogOut } from 'lucide-react';
 import { useUIStore } from '@/lib/store/ui-store';
-import { createClient } from '@/lib/auth/supabase-browser';
+import { authClient } from '@/lib/auth/client';
 import { useRouter } from 'next/navigation';
 import { StreamStatusBar } from '../media/stream-status-bar';
 
@@ -14,46 +14,16 @@ interface TopbarProps {
 
 export function Topbar({ theme, onToggleTheme }: TopbarProps) {
   const { isSidebarOpen, toggleSidebar, setSearchOpen, toggleScratchpad } = useUIStore();
-  const [userEmail, setUserEmail] = useState<string | null>(null);
-  const [userAvatar, setUserAvatar] = useState<string | null>(null);
-  const [userInitial, setUserInitial] = useState<string>('U');
   const [showUserMenu, setShowUserMenu] = useState(false);
   const router = useRouter();
-  const supabase = createClient();
+  const { data: session } = authClient.useSession();
 
-  useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) {
-        setUserEmail(data.user.email || null);
-        const avatar = data.user.user_metadata?.avatar_url || data.user.user_metadata?.picture || null;
-        setUserAvatar(avatar);
-        if (data.user.email) {
-          setUserInitial(data.user.email[0].toUpperCase());
-        }
-      }
-    });
-
-    const { data: authListener } = supabase.auth.onAuthStateChange((_, session) => {
-      if (session?.user) {
-        setUserEmail(session.user.email || null);
-        const avatar = session.user.user_metadata?.avatar_url || session.user.user_metadata?.picture || null;
-        setUserAvatar(avatar);
-        if (session.user.email) {
-          setUserInitial(session.user.email[0].toUpperCase());
-        }
-      } else {
-        setUserEmail(null);
-        setUserAvatar(null);
-      }
-    });
-
-    return () => {
-      authListener.subscription.unsubscribe();
-    };
-  }, [supabase]);
+  const userEmail = session?.user?.email ?? null;
+  const userAvatar = session?.user?.image ?? null;
+  const userInitial = (session?.user?.name?.[0] || session?.user?.email?.[0] || 'U').toUpperCase();
 
   const handleSignOut = async () => {
-    await supabase.auth.signOut();
+    await authClient.signOut();
     router.push('/login');
     router.refresh();
   };

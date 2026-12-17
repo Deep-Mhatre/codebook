@@ -1,18 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { createClient } from '@/lib/auth/supabase-browser';
+import { authClient } from '@/lib/auth/client';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 
 export default function SignupPage() {
+  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
   const router = useRouter();
-  const supabase = createClient();
 
   const handleEmailSignup = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,21 +20,22 @@ export default function SignupPage() {
     setErrorMsg('');
     setSuccessMsg('');
 
-    const { error } = await supabase.auth.signUp({
+    const { error } = await authClient.signUp.email({
       email,
       password,
-      options: {
-        emailRedirectTo: `${window.location.origin}/auth/callback`,
-      },
+      name: name.trim() || email.split('@')[0],
     });
 
     if (error) {
-      setErrorMsg(error.message);
+      setErrorMsg(error.message || 'Failed to create account.');
       setLoading(false);
     } else {
       setSuccessMsg('Account created successfully! Redirecting...');
       setLoading(false);
-      setTimeout(() => router.push('/notebook'), 1500);
+      setTimeout(() => {
+        router.push('/notebook');
+        router.refresh();
+      }, 800);
     }
   };
 
@@ -42,15 +43,13 @@ export default function SignupPage() {
     setLoading(true);
     setErrorMsg('');
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await authClient.signIn.social({
       provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
+      callbackURL: '/notebook',
     });
 
     if (error) {
-      setErrorMsg(error.message);
+      setErrorMsg(error.message || 'Google sign-up failed.');
       setLoading(false);
     }
   };
@@ -120,6 +119,19 @@ export default function SignupPage() {
 
         {/* Email Password Form */}
         <form onSubmit={handleEmailSignup} className="space-y-4">
+          <div>
+            <label className="block text-[11px] font-medium text-[var(--muted-fg)] mb-1">
+              Name
+            </label>
+            <input
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              className="w-full h-9 px-3 bg-[var(--bg-main)] border border-[var(--border-color)] focus:border-[var(--accent)] rounded-lg text-xs outline-none transition-colors"
+            />
+          </div>
+
           <div>
             <label className="block text-[11px] font-medium text-[var(--muted-fg)] mb-1">
               Email Address

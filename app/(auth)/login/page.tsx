@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, Suspense } from 'react';
-import { createClient } from '@/lib/auth/supabase-browser';
+import { authClient } from '@/lib/auth/client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 
@@ -12,20 +12,19 @@ function LoginForm() {
   const [errorMsg, setErrorMsg] = useState('');
   const router = useRouter();
   const searchParams = useSearchParams();
-  const supabase = createClient();
 
   const handleEmailLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     setErrorMsg('');
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { error } = await authClient.signIn.email({
       email,
       password,
     });
 
     if (error) {
-      setErrorMsg(error.message);
+      setErrorMsg(error.message || 'Invalid email or password.');
       setLoading(false);
     } else {
       router.push('/');
@@ -37,15 +36,13 @@ function LoginForm() {
     setLoading(true);
     setErrorMsg('');
 
-    const { error } = await supabase.auth.signInWithOAuth({
+    const { error } = await authClient.signIn.social({
       provider: 'google',
-      options: {
-        redirectTo: `${window.location.origin}/auth/callback`,
-      },
+      callbackURL: '/',
     });
 
     if (error) {
-      setErrorMsg(error.message);
+      setErrorMsg(error.message || 'Google sign-in failed.');
       setLoading(false);
     }
   };
