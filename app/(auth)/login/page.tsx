@@ -18,17 +18,23 @@ function LoginForm() {
     setLoading(true);
     setErrorMsg('');
 
-    const { error } = await authClient.signIn.email({
-      email,
-      password,
-    });
+    try {
+      const { error } = await authClient.signIn.email({
+        email,
+        password,
+      });
 
-    if (error) {
-      setErrorMsg(error.message || 'Invalid email or password.');
+      if (error) {
+        setErrorMsg(error.message || 'Invalid email or password.');
+        setLoading(false);
+      } else {
+        router.push('/');
+        router.refresh();
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Sign-in failed.';
+      setErrorMsg(message);
       setLoading(false);
-    } else {
-      router.push('/');
-      router.refresh();
     }
   };
 
@@ -36,13 +42,19 @@ function LoginForm() {
     setLoading(true);
     setErrorMsg('');
 
-    const { error } = await authClient.signIn.social({
-      provider: 'google',
-      callbackURL: '/',
-    });
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: '/',
+      });
 
-    if (error) {
-      setErrorMsg(error.message || 'Google sign-in failed.');
+      if (error) {
+        setErrorMsg(error.message || 'Google sign-in failed.');
+        setLoading(false);
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Google sign-in failed.';
+      setErrorMsg(message);
       setLoading(false);
     }
   };

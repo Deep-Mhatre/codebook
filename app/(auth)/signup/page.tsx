@@ -20,22 +20,28 @@ export default function SignupPage() {
     setErrorMsg('');
     setSuccessMsg('');
 
-    const { error } = await authClient.signUp.email({
-      email,
-      password,
-      name: name.trim() || email.split('@')[0],
-    });
+    try {
+      const { error } = await authClient.signUp.email({
+        email,
+        password,
+        name: name.trim() || email.split('@')[0],
+      });
 
-    if (error) {
-      setErrorMsg(error.message || 'Failed to create account.');
+      if (error) {
+        setErrorMsg(error.message || 'Failed to create account.');
+        setLoading(false);
+      } else {
+        setSuccessMsg('Account created successfully! Redirecting...');
+        setLoading(false);
+        setTimeout(() => {
+          router.push('/notebook');
+          router.refresh();
+        }, 800);
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Failed to create account.';
+      setErrorMsg(message);
       setLoading(false);
-    } else {
-      setSuccessMsg('Account created successfully! Redirecting...');
-      setLoading(false);
-      setTimeout(() => {
-        router.push('/notebook');
-        router.refresh();
-      }, 800);
     }
   };
 
@@ -43,13 +49,19 @@ export default function SignupPage() {
     setLoading(true);
     setErrorMsg('');
 
-    const { error } = await authClient.signIn.social({
-      provider: 'google',
-      callbackURL: '/notebook',
-    });
+    try {
+      const { error } = await authClient.signIn.social({
+        provider: 'google',
+        callbackURL: '/notebook',
+      });
 
-    if (error) {
-      setErrorMsg(error.message || 'Google sign-up failed.');
+      if (error) {
+        setErrorMsg(error.message || 'Google sign-up failed.');
+        setLoading(false);
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : 'Google sign-up failed.';
+      setErrorMsg(message);
       setLoading(false);
     }
   };
